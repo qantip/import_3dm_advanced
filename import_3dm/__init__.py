@@ -22,14 +22,14 @@
 
 
 bl_info = {
-    "name": "Import Rhinoceros 3D",
+    "name": "Import Rhinoceros 3D Advanced",
     "author": "Nathan 'jesterKing' Letwory, Joel Putnam, Tom Svilans, Lukas Fertig, Bernd Moeller",
-    "version": (0, 0, 18),
+    "version": (0, 1, 0),
     "blender": (4, 2, 0),
     "location": "File > Import > Rhinoceros 3D (.3dm)",
     "description": "This addon lets you import Rhinoceros 3dm files in Blender 4.2 and later",
     "warning": "The importer doesn't handle all data in 3dm files yet",
-    "wiki_url": "https://github.com/jesterKing/import_3dm",
+    "wiki_url": "https://github.com/qantip/import_3dm_advanced",
     "category": "Import-Export",
 }
 
@@ -50,7 +50,7 @@ from .read3dm import read_3dm
 
 class Import3dm(Operator, ImportHelper):
     """Import Rhinoceros 3D files (.3dm). Currently does render meshes only, more geometry and data to follow soon."""
-    bl_idname = "import_3dm.some_data"  # important since its how bpy.ops.import_3dm.some_data is constructed
+    bl_idname = "import_3dm_advanced.some_data"  # important since its how bpy.ops.import_3dm_advanced.some_data is constructed
     bl_label = "Import Rhinoceros 3D file"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -294,7 +294,7 @@ class Import3dm(Operator, ImportHelper):
 
     def draw(self, _ : bpy.types.Context):
         layout = self.layout
-        layout.label(text="Import .3dm v{}.{}.{}".format(bl_info_version[0], bl_info_version[1], bl_info_version[2]))
+        layout.label(text="Import .3dm Advanced v{}.{}.{}".format(bl_info_version[0], bl_info_version[1], bl_info_version[2]))
 
         box = layout.box()
         box.label(text="Objects")
@@ -371,10 +371,10 @@ class Import3dm(Operator, ImportHelper):
         return ImportHelper.invoke_popup(self, context)
 
 
-class IO_FH_3dm_import(bpy.types.FileHandler):
-    bl_idname = "IO_FH_3dm_import"
+class IO_FH_3dm_advanced_import(bpy.types.FileHandler):
+    bl_idname = "IO_FH_3dm_advanced_import"
     bl_label = "File handler for Rhinoceros 3D file import"
-    bl_import_operator = "import_3dm.some_data"
+    bl_import_operator = "import_3dm_advanced.some_data"
     bl_file_extensions = ".3dm"
 
     @classmethod
@@ -386,18 +386,18 @@ class IO_FH_3dm_import(bpy.types.FileHandler):
 
 # Only needed if you want to add into a dynamic menu
 def menu_func_import(self, _ : bpy.types.Context):
-    self.layout.operator(Import3dm.bl_idname, text="Rhinoceros 3D (.3dm)")
+    self.layout.operator(Import3dm.bl_idname, text="Rhinoceros 3D Advanced (.3dm)")
 
 
 def register():
     bpy.utils.register_class(Import3dm)
-    bpy.utils.register_class(IO_FH_3dm_import)
+    bpy.utils.register_class(IO_FH_3dm_advanced_import)
     bpy.types.TOPBAR_MT_file_import.append(menu_func_import)
 
 
 def unregister():
     bpy.utils.unregister_class(Import3dm)
-    bpy.utils.unregister_class(IO_FH_3dm_import)
+    bpy.utils.unregister_class(IO_FH_3dm_advanced_import)
     bpy.types.TOPBAR_MT_file_import.remove(menu_func_import)
 
 
@@ -405,4 +405,4 @@ if __name__ == "__main__":
     register()
 
     # test call
-    bpy.ops.import_3dm.some_data('INVOKE_DEFAULT')
+    bpy.ops.import_3dm_advanced.some_data('INVOKE_DEFAULT')

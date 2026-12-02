@@ -2,11 +2,11 @@ schema_version = "1.0.0"
 
 # Example of manifest file for a Blender extension
 # Change the values according to your extension
-id = "import_3dm"
-version = "0.0.18"
-name = "Import Rhinoceros 3D"
-tagline = "Import Rhinoceros 3dm files in Blender"
-maintainer = "Nathan 'jesterKing' Letwory"
+id = "import_3dm_advanced"
+version = "0.1.0"
+name = "Import Rhinoceros 3D Advanced"
+tagline = "Import Rhinoceros 3dm files with watertight NURBS tessellation"
+maintainer = "qantip (fork of import_3dm by Nathan 'jesterKing' Letwory)"
 # Supported types: "add-on", "theme"
 type = "add-on"
 
