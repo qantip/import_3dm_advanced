@@ -197,6 +197,26 @@ class Import3dm(Operator, ImportHelper):
         subtype="DISTANCE"
     ) # type: ignore
 
+    tessellate_breps: EnumProperty(
+        name="Tessellate NURBS",
+        description="Build polygons from B-Rep / extrusion NURBS data instead of the render mesh stored in the file.",
+        items=(
+            ("MISSING", "When No Render Mesh", "Tessellate only faces saved without a render mesh"),
+            ("ALWAYS", "Always", "Ignore stored render meshes and tessellate every face"),
+            ("NEVER", "Never", "Use stored render meshes only (faces without one stay empty)"),
+        ),
+        default="MISSING",
+    ) # type: ignore
+
+    tessellate_tolerance: FloatProperty(
+        name="Tessellation Tolerance",
+        description="Maximum chord deviation as a fraction of each object's bounding-box diagonal. Smaller is denser.",
+        default=0.001,
+        min=0.00001,
+        max=0.1,
+        precision=5,
+    ) # type: ignore
+
     subD_level_viewport: IntProperty(
         name="SubD Levels Viewport",
         description="Number of subdivisions to perform in the 3D viewport.",
@@ -292,6 +312,10 @@ class Import3dm(Operator, ImportHelper):
         col = box.column()
         col.enabled = self.merge_by_distance
         col.prop(self, "merge_distance")
+        box.prop(self, "tessellate_breps")
+        col = box.column()
+        col.enabled = self.tessellate_breps != "NEVER"
+        col.prop(self, "tessellate_tolerance")
     
     def invoke(self, context, event):
         self.files = []

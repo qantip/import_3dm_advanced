@@ -23,6 +23,7 @@
 import bpy
 import rhino3dm as r3d
 from . import utils
+from . import tessellate
 import bpy
 import bmesh
 import bpy.app
@@ -49,6 +50,26 @@ def import_render_mesh(context, ob, name, scale, options):
         msh_tex = [r3d.Mesh.CreateFromSubDControlNet(og, True)]
     elif og.ObjectType == r3d.ObjectType.Brep:
         msh = [og.Faces[f].GetMesh(r3d.MeshType.Any) for f in range(len(og.Faces)) if type(og.Faces[f])!=list]
+
+    # build polygons from the NURBS data where the file has no render mesh
+    tess = {}
+    mode = options.get("tessellate_breps", "MISSING")
+    if mode != "NEVER" and og.ObjectType in (r3d.ObjectType.Brep, r3d.ObjectType.Extrusion):
+        brep = og if og.ObjectType == r3d.ObjectType.Brep else og.ToBrep(True)
+        if brep:
+            if mode == "ALWAYS" or og.ObjectType == r3d.ObjectType.Extrusion:
+                todo = None if mode == "ALWAYS" or not msh[0] else []
+            else:
+                todo = [i for i, m in enumerate(msh) if not m]
+            if todo is None or todo:
+                try:
+                    tess = tessellate.tessellate_brep(brep, options.get("tessellate_tolerance", 0.001), todo)
+                except Exception:
+                    print("tessellation failed for", name)
+                    print(traceback.format_exc())
+            if tess and todo is None:
+                msh = []
+
     fidx = 0
     faces = []
     vertices = []
@@ -72,6 +93,12 @@ def import_render_mesh(context, ob, name, scale, options):
         vertices.extend([(m.Vertices[v].X * scale, m.Vertices[v].Y * scale, m.Vertices[v].Z * scale) for v in range(len(m.Vertices))])
         coords.extend([(m.TextureCoordinates[v].X, m.TextureCoordinates[v].Y) for v in range(len(m.TextureCoordinates))])
         vcls.extend((m.VertexColors[v][0], m.VertexColors[v][1], m.VertexColors[v][2], m.VertexColors[v][3]) for v in range(len(m.VertexColors)))
+
+    for pts, uvs, tris in tess.values():
+        faces.extend([[i + fidx for i in t] for t in tris])
+        fidx = fidx + len(pts)
+        vertices.extend((x * scale, y * scale, z * scale) for x, y, z in pts)
+        coords.extend(uvs)
 
     tags = utils.create_tag_dict(oa.Id, oa.Name)
     mesh = utils.get_or_create_iddata(context.blend_data.meshes, tags, None)
