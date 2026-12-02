@@ -8,6 +8,7 @@
 
 import base64
 import struct
+from collections import namedtuple
 
 import rhino3dm as r3d
 
@@ -16,6 +17,11 @@ TCODE_OPENNURBS_CLASS = 0x00027FFA
 TCODE_OPENNURBS_CLASS_DATA = 0x0002FFFC
 
 LOOP_OUTER, LOOP_INNER, LOOP_SLIT = 1, 2, 3
+
+# curve2d over [t0, t1] (traversed backwards if rev); ei = Brep edge (-1 for
+# singular trims at poles); vi0/vi1 = Brep vertices at trim start/end;
+# rev3d = trim runs opposite to its edge.
+Trim = namedtuple("Trim", "curve t0 t1 rev ei vi0 vi1 rev3d")
 
 
 class _Reader:
@@ -64,8 +70,7 @@ def _decode_curve(encoded, class_bytes):
 def read_face_loops(brep):
     """Return {face_index: [(loop_type, [trim, ...]), ...]}.
 
-    Each trim is (curve2d, t0, t1, reversed): sample curve2d over [t0, t1],
-    then reverse the samples if `reversed`. Trims in a loop are in loop order;
+    Each trim is a Trim tuple. Trims in a loop are in loop order;
     outer loops run counter-clockwise, inner loops clockwise in UV.
     Returns None if the archive layout is not one this reader understands.
     """
@@ -118,13 +123,13 @@ def read_face_loops(brep):
     for _ in range(rd.int()):
         _ti, c2i = rd.take("2i")
         proxy_dom = rd.interval()
-        rd.take("i2iiiii")          # ei, vi[2], bRev3d, type, iso, li
+        ei, vi0, vi1, rev3d, _ttype, _iso, _li = rd.take("7i")
         rd.take("2d")               # tolerance[2]
         rd.interval()               # trim domain (reparametrization only)
         flags = rd.take("8B")
         rd.take("24B")
         rd.take("2d")               # legacy tolerances
-        trims.append((c2i, proxy_dom[0], proxy_dom[1], flags[0] == 1))
+        trims.append((c2i, proxy_dom[0], proxy_dom[1], flags[0] == 1, ei, vi0, vi1, rev3d != 0))
 
     # loops
     rd.pos = sections[6][0]
@@ -137,8 +142,8 @@ def read_face_loops(brep):
         fi = rd.int()
         loop = []
         for ti in tis:
-            c2i, t0, t1, rev = trims[ti]
+            c2i, *rest = trims[ti]
             if 0 <= c2i < len(curves2d) and curves2d[c2i] is not None:
-                loop.append((curves2d[c2i], t0, t1, rev))
+                loop.append(Trim(curves2d[c2i], *rest))
         faces.setdefault(fi, []).append((ltype, loop))
     return faces

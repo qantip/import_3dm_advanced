@@ -209,12 +209,54 @@ class Import3dm(Operator, ImportHelper):
     ) # type: ignore
 
     tessellate_tolerance: FloatProperty(
-        name="Tessellation Tolerance",
-        description="Maximum chord deviation as a fraction of each object's bounding-box diagonal. Smaller is denser.",
+        name="Relative Tolerance",
+        description="Max mesh-to-surface distance as a fraction of each object's bounding-box diagonal (used when Max Edge to Surface Distance is 0). Smaller is denser.",
         default=0.001,
         min=0.00001,
         max=0.1,
         precision=5,
+    ) # type: ignore
+
+    mesh_max_distance: FloatProperty(
+        name="Max Edge to Surface Distance",
+        description="Maximum distance between mesh and NURBS surface, in file units. 0 = use the relative tolerance",
+        default=0.0, min=0.0, precision=5,
+    ) # type: ignore
+
+    mesh_max_angle: FloatProperty(
+        name="Maximum Angle",
+        description="Maximum angle in degrees between normals of adjacent mesh vertices. 0 = off",
+        default=0.0, min=0.0, max=90.0,
+    ) # type: ignore
+
+    mesh_max_aspect: FloatProperty(
+        name="Maximum Aspect Ratio",
+        description="Maximum length/width ratio of the initial grid quads. 0 = off",
+        default=6.0, min=0.0,
+    ) # type: ignore
+
+    mesh_min_edge: FloatProperty(
+        name="Minimum Edge Length",
+        description="Edges shorter than this are not subdivided further, in file units",
+        default=0.0001, min=0.0, precision=5,
+    ) # type: ignore
+
+    mesh_max_edge: FloatProperty(
+        name="Maximum Edge Length",
+        description="Edges longer than this are subdivided, in file units. 0 = off",
+        default=0.0, min=0.0, precision=4,
+    ) # type: ignore
+
+    mesh_min_grid_quads: IntProperty(
+        name="Minimum Initial Grid Quads",
+        description="Minimum number of grid quads per face before refinement",
+        default=0, min=0,
+    ) # type: ignore
+
+    mesh_simple_planes: BoolProperty(
+        name="Simple Planes",
+        description="Mesh planar faces from their boundary only, with no interior points",
+        default=False,
     ) # type: ignore
 
     subD_level_viewport: IntProperty(
@@ -316,6 +358,13 @@ class Import3dm(Operator, ImportHelper):
         col = box.column()
         col.enabled = self.tessellate_breps != "NEVER"
         col.prop(self, "tessellate_tolerance")
+        col.prop(self, "mesh_max_distance")
+        col.prop(self, "mesh_max_angle")
+        col.prop(self, "mesh_max_aspect")
+        col.prop(self, "mesh_min_edge")
+        col.prop(self, "mesh_max_edge")
+        col.prop(self, "mesh_min_grid_quads")
+        col.prop(self, "mesh_simple_planes")
     
     def invoke(self, context, event):
         self.files = []

@@ -9,17 +9,21 @@ NURBS tessellation (this fork)
 
 B-Rep and extrusion faces saved without a render mesh (e.g. Rhino's
 "Save Small", or files written by other tools) are tessellated from their
-NURBS data, including trimmed faces with holes. Import options:
+NURBS data, including trimmed faces with holes, similar to Rhino's `_Mesh`:
 
-* **Tessellate NURBS**: *When No Render Mesh* (default), *Always*, or *Never*.
-* **Tessellation Tolerance**: max chord deviation as a fraction of the object's
-  bounding-box diagonal (default 0.001).
+* Watertight: each Brep edge is sampled once and shared by both faces, so the
+  result is one connected mesh per Brep (no cracks or T-junctions).
+* Brep edges are marked sharp; faces get exact surface normals and UVs.
+
+Import options (lengths in file units, 0 = off), mirroring Rhino's detailed
+mesh options: *Tessellate NURBS* (When No Render Mesh / Always / Never),
+*Relative Tolerance*, *Max Edge to Surface Distance*, *Maximum Angle*,
+*Maximum Aspect Ratio*, *Minimum/Maximum Edge Length*,
+*Minimum Initial Grid Quads*, *Simple Planes*.
 
 rhino3dm's Python API does not expose trim loops, so `converters/brep_trims.py`
 reads them from the Brep's openNURBS binary archive; `converters/tessellate.py`
 triangulates each face in UV space with Blender's constrained Delaunay.
-Adjacent faces are sampled independently, so tiny gaps can appear along
-shared edges; enable *Merge Vertices By Distance* to weld coincident ones.
 
 Requirements
 ============
