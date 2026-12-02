@@ -331,15 +331,21 @@ def _tessellate_face(fi, face, loops, bld, tris, corner_uv, corner_nrm):
     # output_type 2: keep faces inside constraint loops, inner loops become holes
     vout, _e, cdt_faces, orig_verts, _oe, _of = delaunay_2d_cdt(vin, [], polys, 2, prm.tol * 1e-4, True)
 
-    gids, local_uv = [], []
-    for j, c in enumerate(vout):
-        u, v = c.x / su, c.y / sv
-        local_uv.append((u, v))
-        src = next((i for i in orig_verts[j] if i < n_boundary), None)
-        if src is not None:
-            gids.append(bld.vid(*keys[src]))
-        else:
-            gids.append(bld.vid(("f", fi, j), _xyz(face.PointAt(u, v))))
+    local_uv = [(c.x / su, c.y / sv) for c in vout]
+    gid_cache = {}
+
+    def gid(j):
+        # only vertices of kept triangles become mesh vertices; the CDT also returns
+        # grid points lying in trimmed-away regions, which would be left loose
+        g = gid_cache.get(j)
+        if g is None:
+            src = next((i for i in orig_verts[j] if i < n_boundary), None)
+            if src is not None:
+                g = bld.vid(*keys[src])
+            else:
+                g = bld.vid(("f", fi, j), _xyz(face.PointAt(*local_uv[j])))
+            gid_cache[j] = g
+        return g
 
     flip = face.OrientationIsReversed
     w_u = (du.T1 - du.T0) or 1.0
@@ -350,7 +356,7 @@ def _tessellate_face(fi, face, loops, bld, tris, corner_uv, corner_nrm):
             f.reverse()
         for i in range(1, len(f) - 1):  # CDT gives triangles; fan just in case
             tri = (f[0], f[i], f[i + 1])
-            g = [gids[x] for x in tri]
+            g = [gid(x) for x in tri]
             if len(set(g)) < 3:
                 continue  # collapsed at a pole
             tris.append(g)
